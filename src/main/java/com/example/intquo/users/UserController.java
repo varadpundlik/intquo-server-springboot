@@ -1,6 +1,7 @@
 package com.example.intquo.users;
 
 import com.example.intquo.auth.JwtUtil;
+import com.example.intquo.flags.FeatureFlags;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -10,6 +11,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -23,6 +25,9 @@ public class UserController {
 
     @Autowired
     private PasswordEncoder encoder;
+
+    @Autowired
+    private FeatureFlags featureFlags;
 
     //@Autowired
     //private AuthenticationManager authenticationManager;
@@ -79,7 +84,12 @@ public class UserController {
 
             String token = jwtUtil.generateToken(username);
 
-            return ResponseEntity.ok(Map.of("token", token, "username", username));
+            Map<String, String> response = new HashMap<>(Map.of("token", token, "username", username));
+            String banner = featureFlags.welcomeBannerText();
+            if (banner != null && !banner.isBlank()) {
+                response.put("welcomeBanner", banner);
+            }
+            return ResponseEntity.ok(response);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of("error", "Login failed: " + e.getMessage()));
